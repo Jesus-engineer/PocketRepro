@@ -1,0 +1,18 @@
+{
+  "name": "pocketrepro",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.5.0",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "scripts": {
+    "build": "pnpm -r build",
+    "test": "pnpm --filter vite-plugin-pocketrepro build && pnpm -r test",
+    "test:browser": "pnpm --filter vite-plugin-pocketrepro build && node --test tests/browser.test.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.58.2",
+    "vite": "8.3.8"
+  }
+}

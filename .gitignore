@@ -2,4 +2,8 @@
 /PocketRepro_Propuesta_y_Plan_Tecnico.pdf
 
 # Local PocketRepro reports
-.pocketrepro/reports/
+**/.pocketrepro/reports/
+
+node_modules/
+dist/
+.pnpm-store/
