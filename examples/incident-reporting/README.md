@@ -26,23 +26,32 @@ Reload `http://127.0.0.1:5173/incidents`, select the incident, and submit it aga
 
 To check the layout at a phone-sized viewport in Chrome on the PC, open DevTools, press **Ctrl+Shift+M**, set the viewport to 393 × 852, and reload the page. Repeat the steps and check that the content fits without horizontal scrolling.
 
-## Repeat on a physical Android phone
+## Run PocketRepro mobile development
 
-Connect the PC and the phone to the same trusted Wi-Fi network. On Windows 11, you can check the network profile with `Get-NetConnectionProfile`. If it shows `Public` for a network you know and trust, open **Settings > Network & internet > Wi-Fi**, select the network, and choose **Private network**.
+Connect the PC and the Android phone to the same trusted Wi-Fi network or personal hotspot. On Windows 11, check the network profile with `Get-NetConnectionProfile`. If it shows `Public` for a network you know and trust, open **Settings > Network & internet > Wi-Fi**, select the network, and choose **Private network**.
 
-Run `ipconfig` on the PC to find the private IPv4 address for the adapter connected to that network. Stop the previous server and enter the address when PowerShell prompts you.
+Run `ipconfig` on the PC and find the IPv4 address of the adapter connected to that network. Mobile mode requires an explicit private IPv4 address in the `10.0.0.0/8`, `172.16.0.0/12`, or `192.168.0.0/16` range. Stop any running demo server, then run the following commands from the demo directory.
 
 ```powershell
 $demoIp = Read-Host 'Private IPv4 address of the PC'
-pnpm.cmd dev --host $demoIp --port 5173 --strictPort
+pnpm.cmd dev:mobile --host $demoIp
 ```
 
-1. In Chrome on the phone, open `http://<PC_PRIVATE_IP>:5173/incidents` with the address you entered in PowerShell in place of `<PC_PRIVATE_IP>`.
-2. Select **Corporate email access** and tap **Register incident**. Check whether the button stays on **Registering...**. Reload the page and repeat the test.
-3. Stop the server on the PC with **Ctrl+C** and run `pnpm.cmd dev:fixed --host $demoIp --port 5173 --strictPort`. Reload the page on the phone, repeat the action, and check whether ticket **INC-1042** appears.
-4. In `bug.md`, record the date, device, Chrome version if available, steps, expected result, and actual result. Include console details only if you saw them during the test. Use fictional data and record the `/incidents` path without the PC's address. [Android validation](https://github.com/Jesus-engineer/PocketRepro/issues/6)
+PocketRepro prints the complete `/incidents` URL in the terminal after Vite starts. Open that URL in Chrome on the phone, select **Corporate email access**, and tap **Register incident**. Check whether the button stays on **Registering...**. Reload the page and repeat the test.
+
+For fixed mode, stop the server with **Ctrl+C** and run the following command in the same window.
+
+```powershell
+pnpm.cmd dev:mobile:fixed --host $demoIp
+```
+
+Open the URL printed in the terminal on the phone and submit the incident again. Check whether ticket **INC-1042** appears.
+
+Mobile development uses port `5173` by default. If that port is busy, stop the process using it or select another port explicitly with `--port`, such as `pnpm.cmd dev:mobile --host $demoIp --port 5180`. Vite exits if the selected port is busy, so the mobile URL always uses the port you selected.
 
 If the page does not open on the phone, try the same address on the PC first. Check that both devices are on the same private network, that the Wi-Fi allows devices to reach each other, and that Windows Firewall allows Node.js on private networks only.
+
+The manual Android validation records the date, device, browser version when available, steps, and observed outcome. It uses fictional data and removes the PC's address from the evidence. [Manual Android report](../../bug.md) · [Android validation](https://github.com/Jesus-engineer/PocketRepro/issues/6)
 
 ## Tests
 
@@ -51,4 +60,4 @@ pnpm.cmd test
 pnpm.cmd build
 ```
 
-Run both commands from the demo directory. `pnpm.cmd test` checks the incident selection, the failure, and the confirmation. `pnpm.cmd build` checks types and builds the demo into `dist/`.
+Run both commands from the demo directory. `pnpm.cmd test` checks the incident flow and verifies how Vite enables mobile mode and selects the address and port. `pnpm.cmd build` checks types and builds the demo into `dist/`.

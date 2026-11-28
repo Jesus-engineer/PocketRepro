@@ -19,4 +19,6 @@ Open `http://127.0.0.1:5173/incidents` in Chrome, select **Corporate email acces
 ## Roadmap
 
 1. Validated both modes in Chrome on a physical Android phone and reproduced the failure after reloading. [Manual Android report](bug.md) · [Android validation](https://github.com/Jesus-engineer/PocketRepro/issues/6)
-2. Integrate a Vite plugin to open the website from a QR code, review the evidence, and save `bug.md` and `bug.json` on the PC. [v0.1 scope](https://github.com/Jesus-engineer/PocketRepro/issues/1)
+2. Add an opt-in Vite mobile mode that serves `/incidents` on a trusted local network. [Mobile mode](https://github.com/Jesus-engineer/PocketRepro/issues/9) · [Setup guide](examples/incident-reporting/README.md#run-pocketrepro-mobile-development)
+3. Pair Android Chrome with a one-time QR code, then verify the flow on Windows and a physical Android phone. [QR pairing](https://github.com/Jesus-engineer/PocketRepro/issues/10) · [Device verification](https://github.com/Jesus-engineer/PocketRepro/issues/11)
+4. Capture and review evidence, then save `bug.md` and `bug.json` on the PC. [v0.1 scope](https://github.com/Jesus-engineer/PocketRepro/issues/1)
