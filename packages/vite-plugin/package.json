@@ -1,0 +1,32 @@
+{
+  "name": "vite-plugin-pocketrepro",
+  "version": "0.1.0",
+  "description": "Pair a phone with a local Vite development server using a one-time QR code.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "keywords": ["vite", "vite-plugin", "mobile", "qr-code"],
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "node --test"
+  },
+  "peerDependencies": {
+    "vite": "^8.0.0"
+  },
+  "dependencies": {
+    "qrcode": "1.5.4"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "@types/qrcode": "1.5.5",
+    "typescript": "5.9.3"
+  }
+}

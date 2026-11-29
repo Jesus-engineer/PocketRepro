@@ -1,2 +1,6 @@
+packages:
+  - 'examples/*'
+  - 'packages/*'
+
 minimumReleaseAgeExclude:
   - '@types/react@19.3.1'

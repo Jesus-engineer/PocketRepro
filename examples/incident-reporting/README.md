@@ -7,8 +7,9 @@ Use this demo to practice reproducing and documenting a bug while registering a 
 Open PowerShell at the repository root. With Node.js `^20.19.0 || >=22.12.0` and pnpm 11, run these commands to start broken mode.
 
 ```powershell
-cd examples/incident-reporting
 pnpm.cmd install --frozen-lockfile
+pnpm.cmd --filter vite-plugin-pocketrepro build
+cd examples/incident-reporting
 pnpm.cmd dev --host 127.0.0.1 --port 5173 --strictPort
 ```
 
@@ -30,14 +31,18 @@ To check the layout at a phone-sized viewport in Chrome on the PC, open DevTools
 
 Connect the PC and the Android phone to the same trusted Wi-Fi network or personal hotspot. On Windows 11, check the network profile with `Get-NetConnectionProfile`. If it shows `Public` for a network you know and trust, open **Settings > Network & internet > Wi-Fi**, select the network, and choose **Private network**.
 
-Run `ipconfig` on the PC and find the IPv4 address of the adapter connected to that network. Mobile mode requires an explicit private IPv4 address in the `10.0.0.0/8`, `172.16.0.0/12`, or `192.168.0.0/16` range. Stop any running demo server, then run the following commands from the demo directory.
+Run `ipconfig` on the PC and find the IPv4 address of the adapter connected to that network. Mobile mode requires an explicit private IPv4 address in the `10.0.0.0/8`, `172.16.0.0/12`, or `192.168.0.0/16` range. Install and build the plugin using the Windows setup above. Stop any running demo server, then run the following commands from the demo directory.
 
 ```powershell
 $demoIp = Read-Host 'Private IPv4 address of the PC'
 pnpm.cmd dev:mobile --host $demoIp
 ```
 
-PocketRepro prints the complete `/incidents` URL in the terminal after Vite starts. Open that URL in Chrome on the phone, select **Corporate email access**, and tap **Register incident**. Check whether the button stays on **Registering...**. Reload the page and repeat the test.
+PocketRepro prints the incident URL, a one-time pairing link, and a QR code in the terminal. Scan the QR within two minutes. Chrome opens the incident page in the same tab and shows **Report** as the pairing indicator. Open the printed incident URL directly to check connectivity.
+
+If Chrome reports a used or expired code, press **P** then **Enter** in the interactive Vite terminal and scan the fresh QR. Restart Vite to get a new QR in a non-interactive terminal. A session lasts 30 minutes. Pair again after a reload, a new tab, or a server restart.
+
+To verify the demo failure, select **Corporate email access** and tap **Register incident**. The button stays on **Registering...**. Reload and repeat to confirm the failure.
 
 For fixed mode, stop the server with **Ctrl+C** and run the following command in the same window.
 
@@ -45,7 +50,7 @@ For fixed mode, stop the server with **Ctrl+C** and run the following command in
 pnpm.cmd dev:mobile:fixed --host $demoIp
 ```
 
-Open the URL printed in the terminal on the phone and submit the incident again. Check whether ticket **INC-1042** appears.
+Scan the fresh QR from the terminal and submit the incident again. Check whether ticket **INC-1042** appears.
 
 Mobile development uses port `5173` by default. If that port is busy, stop the process using it or select another port explicitly with `--port`, such as `pnpm.cmd dev:mobile --host $demoIp --port 5180`. Vite exits if the selected port is busy, so the mobile URL always uses the port you selected.
 
@@ -58,6 +63,7 @@ The manual Android validation records the date, device, browser version when ava
 ```powershell
 pnpm.cmd test
 pnpm.cmd build
+pnpm.cmd test:browser
 ```
 
-Run both commands from the demo directory. `pnpm.cmd test` checks the incident flow and verifies how Vite enables mobile mode and selects the address and port. `pnpm.cmd build` checks types and builds the demo into `dist/`.
+Run the commands from the repository root. The browser test uses installed Chrome and covers fresh, used, and expired QR codes and recovery in the same tab.
