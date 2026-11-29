@@ -1,6 +1,6 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
-import { pocketRepro } from './pocketrepro.ts'
+import { pocketRepro } from 'vite-plugin-pocketrepro'
 
 export default defineConfig({
   plugins: [react(), pocketRepro({ route: '/incidents' })],
