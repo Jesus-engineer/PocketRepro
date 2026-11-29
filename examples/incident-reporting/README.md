@@ -31,7 +31,7 @@ To check the layout at a phone-sized viewport in Chrome on the PC, open DevTools
 
 Connect the PC and the Android phone to the same trusted Wi-Fi network or personal hotspot. On Windows 11, check the network profile with `Get-NetConnectionProfile`. If it shows `Public` for a network you know and trust, open **Settings > Network & internet > Wi-Fi**, select the network, and choose **Private network**.
 
-Run `ipconfig` on the PC and find the IPv4 address of the adapter connected to that network. Mobile mode requires an explicit private IPv4 address in the `10.0.0.0/8`, `172.16.0.0/12`, or `192.168.0.0/16` range. Stop any running demo server, then run the following commands from the demo directory.
+Run `ipconfig` on the PC and find the IPv4 address of the adapter connected to that network. Mobile mode requires an explicit private IPv4 address in the `10.0.0.0/8`, `172.16.0.0/12`, or `192.168.0.0/16` range. Install and build the plugin using the Windows setup above. Stop any running demo server, then run the following commands from the demo directory.
 
 ```powershell
 $demoIp = Read-Host 'Private IPv4 address of the PC'
@@ -65,6 +65,7 @@ The manual Android validation records the date, device, browser version when ava
 ```powershell
 pnpm.cmd test
 pnpm.cmd build
+pnpm.cmd test:browser
 ```
 
-Run both commands from the repository root. The workspace test also checks mobile configuration, report validation, and disk writes. `pnpm.cmd build` builds the plugin and both examples.
+Run the commands from the repository root. The workspace test also checks mobile configuration, report validation, and disk writes. `pnpm.cmd build` builds the plugin and both examples.

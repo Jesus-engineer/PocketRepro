@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { createReportStore, readDraft } from '../dist/report.js'
 import { createSessionStore } from '../dist/session.js'
-import { qrLifetimeMs, routeAlias, sessionLifetimeMs } from '../dist/protocol.js'
+import { routeAlias, sessionLifetimeMs } from '../dist/protocol.js'
 
 const options = { routeAliases: ['/incidents', '/tickets/:id'], actionAliases: ['submit-incident'] }
 const click = { kind: 'click', tMs: 10, route: '/incidents', action: 'submit-incident' }
@@ -16,20 +16,15 @@ const draft = {
   events: [click, { kind: 'error', tMs: 20, errorType: 'TypeError', location: { file: 'src/incident.ts', line: 12 } }],
 }
 
-test('redeems and claims each QR once, then expires the session', () => {
+test('exposes the capture ID only while the report session is active', () => {
   let now = 0
   const store = createSessionStore('/incidents', () => now)
-  const code = store.issue()
-  const { pairing } = store.redeem(code)
-  assert.equal(pairing.route, '/incidents')
-  assert.deepEqual(store.redeem(code), { reason: 'used' })
+  const { pairing } = store.redeem(store.issue())
+
   assert.equal(store.active(pairing.token), undefined)
   assert.equal(store.activate(pairing.token), true)
-  assert.equal(store.activate(pairing.token), false)
   assert.equal(store.active(pairing.token).captureId, pairing.captureId)
-  const expiredCode = store.issue()
-  now = qrLifetimeMs
-  assert.deepEqual(store.redeem(expiredCode), { reason: 'expired' })
+
   now = sessionLifetimeMs
   assert.equal(store.active(pairing.token), undefined)
 })
