@@ -1,7 +1,7 @@
 import QRCode from 'qrcode'
 import type { Plugin } from 'vite'
 import { mobileServer } from './http.js'
-import { namespace, pairPath, qrLifetimeMs } from './protocol.js'
+import { namespace, pairPath, qrLifetimeMs, type CaptureOptions } from './protocol.js'
 
 const defaultMobilePort = 5173
 const ipv4Pattern = /^(?:0|[1-9]\d{0,2})(?:\.(?:0|[1-9]\d{0,2})){3}$/
@@ -18,20 +18,63 @@ function isPrivateIPv4(host: unknown): host is string {
     (first === 192 && second === 168)
 }
 
-export type PocketReproOptions = { route: string }
-
-const segment = /^[a-zA-Z0-9_-][a-zA-Z0-9_.~-]*$/
-
-function validStartRoute(route: string) {
-  return route === '/' || (route.length <= 160 && route.startsWith('/') &&
-    route !== namespace && !route.startsWith(namespace + '/') &&
-    route.slice(1).split('/').every((part) => segment.test(part)))
+export type PocketReproOptions = {
+  route: string
+  routeAliases?: readonly string[]
+  actionAliases?: readonly string[]
 }
 
-export function pocketRepro({ route }: PocketReproOptions): Plugin {
-  if (!validStartRoute(route)) throw new Error('PocketRepro requires a local route path.')
+const segment = /^[a-zA-Z0-9_-][a-zA-Z0-9_.~-]*$/
+const parameter = /^:[a-zA-Z][a-zA-Z0-9_-]*$/
 
-  return {
+function isReportPath(path: string) {
+  return path.replaceAll('\\', '/').toLowerCase().split('/')
+    .some((part) => part.replace(/[. ]+$/, '') === '.pocketrepro')
+}
+
+function validAlias(route: string, parameters: boolean) {
+  return route === '/' || (route.length <= 160 && route.startsWith('/') &&
+    route !== namespace && !route.startsWith(namespace + '/') &&
+    route.slice(1).split('/').every((part) => segment.test(part) || (parameters && parameter.test(part))))
+}
+
+export function pocketRepro({ route, routeAliases = [], actionAliases = [] }: PocketReproOptions): Plugin[] {
+  if (!validAlias(route, false) || routeAliases.some((alias) => !validAlias(alias, true)) ||
+      actionAliases.some((alias) => !/^[a-z][a-z0-9-]{0,63}$/.test(alias))) {
+    throw new Error('PocketRepro requires local route paths and lowercase action aliases.')
+  }
+  const options: CaptureOptions = { routeAliases: [...new Set([route, ...routeAliases])], actionAliases: [...actionAliases] }
+
+  const protectReports: Plugin = {
+    name: 'pocketrepro:protect-reports',
+    enforce: 'pre',
+    apply(_config, { command, isPreview }) {
+      return command === 'serve' && !isPreview
+    },
+    config() {
+      return { server: { watch: { ignored: ['**/.pocketrepro/**'] } } }
+    },
+    load(id) {
+      if (isReportPath(id.split('?', 1)[0])) this.error('PocketRepro reports are local files.')
+    },
+    configureServer({ middlewares }) {
+      middlewares.use((req, res, next) => {
+        let path: string
+        try {
+          path = decodeURIComponent((req.url ?? '').split('?', 1)[0])
+        } catch {
+          res.writeHead(400).end()
+          return
+        }
+        if (isReportPath(path)) {
+          res.writeHead(404).end()
+          return
+        }
+        next()
+      })
+    },
+  }
+  const mobile: Plugin = {
     name: 'pocketrepro',
     apply(_config, { command, mode, isPreview }) {
       return command === 'serve' && !isPreview && (mode === 'mobile' || mode === 'mobile-fixed')
@@ -55,7 +98,7 @@ export function pocketRepro({ route }: PocketReproOptions): Plugin {
         attrs: {
           type: 'module',
           src: namespace + '/client.js',
-          'data-pocketrepro': encodeURIComponent(JSON.stringify({ route })),
+          'data-pocketrepro': encodeURIComponent(JSON.stringify({ route, ...options })),
         },
         injectTo: 'head',
       }]
@@ -66,7 +109,7 @@ export function pocketRepro({ route }: PocketReproOptions): Plugin {
       const { host, port, https } = config.server
       const protocol = https ? 'https' : 'http'
       const origin = new URL(`${protocol}://${host}:${port}`)
-      const { middleware, issueCode } = mobileServer({ origin, route, logger: config.logger })
+      const { middleware, issueCode } = mobileServer({ origin, route, root: config.root, options, logger: config.logger })
       server.middlewares.use(middleware)
 
       async function printPairing() {
@@ -84,4 +127,5 @@ export function pocketRepro({ route }: PocketReproOptions): Plugin {
       })
     },
   }
+  return [protectReports, mobile]
 }

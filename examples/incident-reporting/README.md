@@ -38,11 +38,13 @@ $demoIp = Read-Host 'Private IPv4 address of the PC'
 pnpm.cmd dev:mobile --host $demoIp
 ```
 
-PocketRepro prints the incident URL, a one-time pairing link, and a QR code in the terminal. Scan the QR within two minutes. Chrome opens the incident page in the same tab and shows **Report** as the pairing indicator. Open the printed incident URL directly to check connectivity.
+PocketRepro prints the complete `/incidents` URL, a one-time pairing link, and a QR code in the terminal after Vite starts. Scan the QR within two minutes. Chrome opens `/incidents` in the same tab and shows **Report** once the tab is paired. To check connectivity, open the printed incident URL directly from the phone.
 
-If Chrome reports a used or expired code, press **P** then **Enter** in the interactive Vite terminal and scan the fresh QR. Restart Vite to get a new QR in a non-interactive terminal. A session lasts 30 minutes. Pair again after a reload, a new tab, or a server restart.
+If a code was used or has expired, go back to the PC and press **P**, then **Enter**, in the Vite terminal. Scan the fresh code. If Vite is running in a non-interactive terminal, stop and start it to print a new QR. A session lasts 30 minutes. A reload, a new tab, or a server restart requires a fresh pairing.
 
-To verify the demo failure, select **Corporate email access** and tap **Register incident**. The button stays on **Registering...**. Reload and repeat to confirm the failure.
+On the paired phone, select **Corporate email access** and tap **Register incident**. The button stays on **Registering...**. Tap **Report** to review the environment, steps, and error. Enter a title, what happened, and what you expected. Remove any steps you want to exclude. Error messages are opt-in. **Pause** and **Resume** control capture. **Close** preserves the draft in the tab, and **Discard** clears it.
+
+Tap **Send to PC**. The phone displays an ID after the PC saves `bug.md` and `bug.json` in `.pocketrepro/reports/<id>/` inside this example. The terminal prints the same folder. If the connection drops, choose **Retry** in the same tab to confirm the original submission. Pair again for another report.
 
 For fixed mode, stop the server with **Ctrl+C** and run the following command in the same window.
 
@@ -50,7 +52,7 @@ For fixed mode, stop the server with **Ctrl+C** and run the following command in
 pnpm.cmd dev:mobile:fixed --host $demoIp
 ```
 
-Scan the fresh QR from the terminal and submit the incident again. Check whether ticket **INC-1042** appears.
+Scan the new QR and submit the incident again. Check whether ticket **INC-1042** appears.
 
 Mobile development uses port `5173` by default. If that port is busy, stop the process using it or select another port explicitly with `--port`, such as `pnpm.cmd dev:mobile --host $demoIp --port 5180`. Vite exits if the selected port is busy, so the mobile URL always uses the port you selected.
 
@@ -66,4 +68,4 @@ pnpm.cmd build
 pnpm.cmd test:browser
 ```
 
-Run the commands from the repository root. The browser test uses installed Chrome and covers fresh, used, and expired QR codes and recovery in the same tab.
+Run the commands from the repository root. The workspace test also checks mobile configuration, report validation, and disk writes. `pnpm.cmd build` builds the plugin and both examples.

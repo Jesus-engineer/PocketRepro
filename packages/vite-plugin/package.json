@@ -1,7 +1,7 @@
 {
   "name": "vite-plugin-pocketrepro",
   "version": "0.1.0",
-  "description": "Pair a phone with a local Vite development server using a one-time QR code.",
+  "description": "Capture and save reproducible web bug reports from a phone on a local Vite development server.",
   "type": "module",
   "exports": {
     ".": {
@@ -10,7 +10,7 @@
     }
   },
   "files": ["dist"],
-  "keywords": ["vite", "vite-plugin", "mobile", "qr-code"],
+  "keywords": ["vite", "vite-plugin", "mobile", "bug-reporting"],
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
   },

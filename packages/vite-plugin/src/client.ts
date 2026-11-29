@@ -1,17 +1,17 @@
-import { namespace, pairedTabKey, recovery, sessionLifetimeMs, storageKey, type Pairing } from './protocol.js'
-import { showPairingIndicator, showSessionMessage } from './panel.js'
+import { namespace, pairedTabKey, recovery, storageKey, type CaptureOptions, type Pairing } from './protocol.js'
+import { openReportPanel, showSessionMessage } from './panel.js'
 
 async function connect() {
   const script = document.querySelector<HTMLScriptElement>('script[data-pocketrepro]')
   if (!script?.dataset.pocketrepro) return
-  const options: { route: string } = JSON.parse(decodeURIComponent(script.dataset.pocketrepro))
+  const options: CaptureOptions & { route: string } = JSON.parse(decodeURIComponent(script.dataset.pocketrepro))
   if (location.pathname !== options.route) return
 
   let pending: string | null
   try {
     pending = sessionStorage.getItem(storageKey)
     if (!pending) {
-      if (sessionStorage.getItem(pairedTabKey)) showSessionMessage('Pair again to start a new session. ' + recovery)
+      if (sessionStorage.getItem(pairedTabKey)) showSessionMessage('Pair again to start a new report. ' + recovery)
       return
     }
     sessionStorage.removeItem(storageKey)
@@ -31,11 +31,7 @@ async function connect() {
       showSessionMessage('Your pairing session is unavailable. ' + recovery)
       return
     }
-    const clearIndicator = showPairingIndicator()
-    window.setTimeout(() => {
-      clearIndicator()
-      showSessionMessage('Your pairing session has expired. ' + recovery)
-    }, sessionLifetimeMs)
+    openReportPanel(options, pairing)
   } catch {
     showSessionMessage('Could not start your PocketRepro session. ' + recovery)
   }

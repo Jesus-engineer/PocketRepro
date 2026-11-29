@@ -3,7 +3,7 @@ import test from 'node:test'
 import { resolveConfig } from 'vite'
 import { pocketRepro } from '../dist/index.js'
 
-const plugins = [pocketRepro({ route: '/incidents' })]
+const plugins = pocketRepro({ route: '/incidents' })
 const resolve = (server, mode = 'mobile') => resolveConfig({ configFile: false, mode, plugins, server }, 'serve')
 
 test('only enables the mobile client and endpoints in opt-in development', async () => {
@@ -16,6 +16,7 @@ test('only enables the mobile client and endpoints in opt-in development', async
   }
   const config = await resolve({}, 'development')
   assert.ok(config.server.fs.deny.includes('.env'))
+  assert.ok(config.plugins.some(({ name }) => name === 'pocketrepro:protect-reports'))
 })
 
 test('selects a private interface, preserves explicit ports and refuses fallbacks', async () => {
@@ -36,9 +37,10 @@ test('selects a private interface, preserves explicit ports and refuses fallback
   }
 })
 
-test('accepts only local start routes', () => {
-  assert.doesNotThrow(() => pocketRepro({ route: '/' }))
+test('accepts only local routes, route templates, and approved action labels', () => {
+  assert.doesNotThrow(() => pocketRepro({ route: '/', routeAliases: ['/tickets/:id'], actionAliases: ['open-ticket'] }))
   for (const route of ['//other.example', '/foo/../bar', '/__pocketrepro/report', '/tickets?session=secret', '/:id']) {
-    assert.throws(() => pocketRepro({ route }), /requires a local route/)
+    assert.throws(() => pocketRepro({ route }), /requires local route/)
   }
+  assert.throws(() => pocketRepro({ route: '/', actionAliases: ['email@example.test'] }), /action aliases/)
 })

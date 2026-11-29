@@ -1,0 +1,14 @@
+{
+  "name": "pocketrepro-silent-action-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:mobile": "vite --mode mobile",
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "vite": "8.3.8",
+    "vite-plugin-pocketrepro": "workspace:*"
+  }
+}

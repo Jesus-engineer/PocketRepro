@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { qrLifetimeMs, sessionLifetimeMs, type Pairing } from './protocol.js'
 
 type Session = Pairing & { claimed: boolean }
@@ -28,7 +28,7 @@ export function createSessionStore(route: string, now = Date.now) {
 
       qr.used = true
       const token = randomBytes(32).toString('base64url')
-      const pairing = { token, expiresAt: now() + sessionLifetimeMs, route }
+      const pairing = { token, captureId: randomUUID(), expiresAt: now() + sessionLifetimeMs, route }
       for (const key of sessions.keys()) session(key)
       sessions.set(token, { ...pairing, claimed: false })
       return { pairing }
@@ -38,6 +38,10 @@ export function createSessionStore(route: string, now = Date.now) {
       if (!value || value.claimed) return false
       value.claimed = true
       return true
+    },
+    active(token: string): Session | undefined {
+      const value = session(token)
+      return value?.claimed ? value : undefined
     },
   }
 }

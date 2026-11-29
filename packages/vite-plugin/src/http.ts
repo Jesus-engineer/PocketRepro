@@ -1,7 +1,11 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { readFile } from 'node:fs/promises'
+import { relative, resolve } from 'node:path'
 import type { Connect, Logger } from 'vite'
-import { namespace, pairPath, recovery } from './protocol.js'
+import {
+  maxBodyBytes, namespace, pairPath, recovery, type CaptureOptions,
+} from './protocol.js'
+import { createReportStore, readDraft } from './report.js'
 import { createSessionStore } from './session.js'
 
 const pairPage = `<!doctype html>
@@ -11,7 +15,7 @@ const pairPage = `<!doctype html>
 <p role="status">Connecting to the PC…</p>
 <noscript>Enable JavaScript and scan a new QR code to pair.</noscript>
 </main><script type="module" src="${namespace}/pair.js"></script></body></html>`
-const browserFiles = new Set(['pair.js', 'client.js', 'protocol.js', 'panel.js'])
+const browserFiles = new Set(['pair.js', 'client.js', 'protocol.js', 'panel.js', 'capture.js'])
 
 class HttpError extends Error {
   constructor(readonly status: number, message: string) {
@@ -80,13 +84,17 @@ function token(req: IncomingMessage): string {
 }
 
 export function mobileServer({
-  origin, route, logger,
+  origin, route, root, options, logger,
 }: {
   origin: URL
   route: string
+  root: string
+  options: CaptureOptions
   logger: Logger
 }) {
   const sessions = createSessionStore(route)
+  const reportRoot = resolve(root, '.pocketrepro', 'reports')
+  const save = createReportStore(reportRoot)
 
   const middleware: Connect.NextHandleFunction = (req, res, next) => {
     const path = (req.url ?? '').split('?', 1)[0]
@@ -139,7 +147,19 @@ export function mobileServer({
       return
     }
 
-    throw new HttpError(404, 'PocketRepro route not found.')
+    if (path !== `${namespace}/report`) throw new HttpError(404, 'PocketRepro route not found.')
+    const session = sessions.active(token(req))
+    if (!session) throw new HttpError(401, `Your pairing session is unavailable. ${recovery}`)
+    const input = await requestJson(req, maxBodyBytes)
+    if (!sessions.active(token(req))) throw new HttpError(401, `Your pairing session is unavailable. ${recovery}`)
+    const draft = readDraft(input, session.captureId, options)
+    if (!draft) throw new HttpError(400, 'The report contains invalid fields.')
+    const result = await save(draft, session.expiresAt)
+    if (result.status === 409) throw new HttpError(409, 'A different report already exists for this session.')
+    if (result.status === 201) {
+      logger.info(`  PocketRepro saved  ${relative(root, resolve(reportRoot, result.reportId))}`)
+    }
+    json(res, result.status, { reportId: result.reportId })
   }
 
   return { middleware, issueCode: sessions.issue }

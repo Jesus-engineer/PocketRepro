@@ -1,6 +1,6 @@
 # PocketRepro
 
-PocketRepro is a local tool in development for testing websites on real phones and capturing evidence that someone else can use to reproduce a bug.
+PocketRepro is a Vite development plugin that turns a bug seen on a phone into a Markdown report and a versioned JSON file on the PC. The tester pairs with a QR code, reproduces the bug, and reviews the evidence before sending it.
 
 ## Try the demo
 
@@ -15,11 +15,44 @@ cd examples/incident-reporting
 pnpm.cmd dev --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-Open `http://127.0.0.1:5173/incidents` in Chrome, select **Corporate email access**, and click **Register incident**. The demo guide explains how to see the error, test fixed mode, and repeat the test on Android. [Demo guide](examples/incident-reporting/README.md)
+Open `http://127.0.0.1:5173/incidents` in Chrome, select **Corporate email access**, and click **Register incident**. To pair a phone and send a report, follow the mobile steps in the demo guide. [Demo guide](examples/incident-reporting/README.md#run-pocketrepro-mobile-development)
 
-## Roadmap
+## Use the plugin with another Vite app
 
-1. Validated both modes in Chrome on a physical Android phone and reproduced the failure after reloading. [Manual Android report](bug.md) · [Android validation](https://github.com/Jesus-engineer/PocketRepro/issues/6)
-2. Added an opt-in Vite mobile mode that serves `/incidents` on a trusted local network. [Mobile mode](https://github.com/Jesus-engineer/PocketRepro/issues/9) · [Setup guide](examples/incident-reporting/README.md#run-pocketrepro-mobile-development)
-3. Validated one-time QR pairing and recovery on Windows and a physical Android phone. [QR pairing](https://github.com/Jesus-engineer/PocketRepro/issues/10) · [Device verification](https://github.com/Jesus-engineer/PocketRepro/issues/11)
-4. Capture and review evidence, then save `bug.md` and `bug.json` on the PC. [v0.1 scope](https://github.com/Jesus-engineer/PocketRepro/issues/1)
+Use the plugin with Vite 8 and an app served at the root of its origin. The workspace links the package into both examples. To try it outside this repository before publication, build the package and run `pnpm.cmd --filter vite-plugin-pocketrepro pack`. Install the resulting tarball as a development dependency in the other app.
+
+```ts
+import { defineConfig } from 'vite'
+import { pocketRepro } from 'vite-plugin-pocketrepro'
+
+export default defineConfig({
+  plugins: [pocketRepro({
+    route: '/requests',
+    routeAliases: ['/requests/:id'],
+    actionAliases: ['review-request'],
+  })],
+})
+```
+
+`route` is the page that opens after pairing and is included in the list of approved paths. Optional `routeAliases` allow other paths or templates with a named segment such as `:id`. The report stores the matching alias. Mark controls with an approved value such as `data-action-alias="review-request"`.
+
+From the app directory, start Vite using a private IP on a trusted local network.
+
+```powershell
+$demoIp = Read-Host 'Private IPv4 address of the PC'
+pnpm.cmd exec vite --mode mobile --host $demoIp
+```
+
+Add `**/.pocketrepro/reports/` to the app's `.gitignore`. Confirmed reports are saved under `.pocketrepro/reports/<id>/` in the Vite project directory. PocketRepro excludes form values, cookies, full URLs, and other data outside the evidence schema. The tester can remove steps and choose whether to include an error message before sending. [Report requirements](https://github.com/Jesus-engineer/PocketRepro/issues/3)
+
+## Verify
+
+```powershell
+pnpm.cmd test
+pnpm.cmd build
+pnpm.cmd test:browser
+```
+
+Run these commands at the repository root. Browser tests use installed Chrome with a mobile viewport on Windows. They verify pairing, report review and retry, and the report from the framework-free [purchase request example](examples/silent-action/README.md).
+
+The earlier physical Android run covered both incident variants using a direct IP connection. The physical-device test of the QR flow is tracked in GitHub. [Manual Android report](bug.md) · [QR device verification](https://github.com/Jesus-engineer/PocketRepro/issues/11)
