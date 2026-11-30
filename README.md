@@ -1,5 +1,7 @@
 # PocketRepro
 
+![PocketRepro turns a bug captured on an Android phone into bug.md and bug.json on the PC.](docs/assets/pocketrepro-banner.jpg)
+
 PocketRepro is a Vite development plugin that turns a bug seen on a phone into a Markdown report and a versioned JSON file on the PC. The tester pairs with a QR code, reproduces the bug, and reviews the evidence before sending it.
 
 ## Try the demo
