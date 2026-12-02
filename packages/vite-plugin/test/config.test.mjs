@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import test from 'node:test'
-import { resolveConfig } from 'vite'
+import { build, resolveConfig } from 'vite'
 import { pocketRepro } from '../dist/index.js'
 
 const plugins = pocketRepro({ route: '/incidents' })
@@ -43,4 +46,26 @@ test('accepts only local routes, route templates, and approved action labels', (
     assert.throws(() => pocketRepro({ route }), /requires local route/)
   }
   assert.throws(() => pocketRepro({ route: '/', actionAliases: ['email@example.test'] }), /action aliases/)
+})
+
+test('keeps PocketRepro client and routes out of production build outputs', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'pocketrepro-build-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await writeFile(join(root, 'index.html'), '<!doctype html><html><body><button data-action-alias="submit">Submit</button></body></html>')
+
+  for (const mode of ['production', 'mobile']) {
+    const outDir = join(root, `dist-${mode}`)
+    await build({
+      root, configFile: false, mode, logLevel: 'silent',
+      plugins: pocketRepro({ route: '/requests', actionAliases: ['submit'] }),
+      build: { outDir, emptyOutDir: true },
+    })
+    const files = await readdir(outDir, { recursive: true })
+    assert.ok(files.includes('index.html'), mode)
+    for (const file of files) {
+      const fullPath = join(outDir, file)
+      const content = await readFile(fullPath, 'utf8').catch(() => '')
+      assert.doesNotMatch(content, /__pocketrepro|pocketrepro/i, `${mode}:${file}`)
+    }
+  }
 })

@@ -38,7 +38,7 @@ export default defineConfig({
 
 `route` is the page that opens after pairing and is included in the list of approved paths. Optional `routeAliases` allow other paths or templates with a named segment such as `:id`. The report stores the matching alias. Mark controls with an approved value such as `data-action-alias="review-request"`.
 
-From the app directory, start Vite using a private IP on a trusted local network.
+From the app directory, start Vite using a private IP on a trusted local network. For Windows 11 network profile (`Private network`), `ipconfig`, port selection, and Firewall troubleshooting, see the [mobile setup and network guide](examples/incident-reporting/README.md#run-pocketrepro-mobile-development).
 
 ```powershell
 $demoIp = Read-Host 'Private IPv4 address of the PC'
@@ -57,4 +57,4 @@ pnpm.cmd test:browser
 
 Run these commands at the repository root. Browser tests use installed Chrome with a mobile viewport on Windows. They verify pairing, report review and retry, and the report from the framework-free [purchase request example](examples/silent-action/README.md).
 
-The earlier physical Android run covered both incident variants using a direct IP connection. The physical-device test of the QR flow is tracked in GitHub. [Manual Android report](bug.md) · [QR device verification](https://github.com/Jesus-engineer/PocketRepro/issues/11)
+Physical Android runs on a private Windows 11 network verified both incident variants over direct IP, one-time QR pairing and recovery (fresh, used, and expired codes), and local report generation in both examples. [Manual Android report](bug.md) · [QR device verification](https://github.com/Jesus-engineer/PocketRepro/issues/11) · [Mobile reports verification](https://github.com/Jesus-engineer/PocketRepro/pull/15)
