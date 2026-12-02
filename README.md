@@ -2,13 +2,92 @@
 
 ![PocketRepro turns a bug captured on an Android phone into bug.md and bug.json on the PC.](docs/assets/pocketrepro-banner.jpg)
 
-PocketRepro is a Vite development plugin that turns a bug seen on a phone into a Markdown report and a versioned JSON file on the PC. The tester pairs with a QR code, reproduces the bug, and reviews the evidence before sending it.
+[![Release](https://img.shields.io/github/v/release/Jesus-engineer/PocketRepro?label=release)](https://github.com/Jesus-engineer/PocketRepro/releases/tag/v0.1.0)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Vite 8](https://img.shields.io/badge/vite-8-646CFF.svg)](https://vite.dev/)
+[![Node >=20.19](https://img.shields.io/badge/node-%5E20.19%20%7C%7C%20%3E%3D22.12-339933.svg)](https://nodejs.org/)
+
+**Report mobile web bugs from a real phone and get an actionable Markdown and JSON report on your PC.**
+
+PocketRepro is an opt-in Vite 8 development plugin built for the moments a bug shows up on a real phone and someone says *"the button just stayed loading."* Scan a one-time QR code, reproduce the bug, review the captured steps and error before sending, and PocketRepro writes `bug.md` and `bug.json` straight to your local project—ready for a teammate or a coding agent.
+
+## How it works
+
+1. **Start mobile dev mode** on a private network IP. Vite prints a one-time QR code in the terminal.
+2. **Scan and reproduce** the bug on your phone. PocketRepro records approved route aliases, viewport, browser, action clicks, and uncaught JavaScript errors in memory.
+3. **Review before sending.** Tap **Report**, add what happened and what you expected, remove unwanted steps, or pause/discard capture. Error messages are opt-in.
+4. **Save locally.** Tap **Send to PC** to write `bug.md` and `bug.json` atomically under `.pocketrepro/reports/<id>/` with zero impact on production builds.
+
+## What PocketRepro generates
+
+Every confirmed report saves two files from the same reviewed draft under `.pocketrepro/reports/<id>/`:
+
+```markdown
+# Registration stalls
+
+## Environment
+
+- Route: `/incidents`
+- Browser: Chrome 142
+- Viewport: 393 × 852 CSS px, DPR 2.75
+
+## Steps to reproduce
+
+1. Tap select incident
+2. Tap submit incident
+
+## What happened
+
+The button stayed on Registering and no ticket appeared
+
+## What was expected
+
+Ticket INC-1042 should appear
+
+## Evidence captured
+
+- +1840 ms · `TypeError` · `src/incident.ts:12`
+```
+
+<details>
+<summary>View matching <code>bug.json</code> (schemaVersion: 1)</summary>
+
+```json
+{
+  "schemaVersion": 1,
+  "reportId": "00000000-0000-4000-8000-000000000001",
+  "savedAt": "2026-11-29T18:00:00.000Z",
+  "route": "/incidents",
+  "viewport": { "width": 393, "height": 852, "dpr": 2.75 },
+  "browser": { "family": "Chrome", "major": 142 },
+  "title": "Registration stalls",
+  "observed": "The button stayed on Registering and no ticket appeared",
+  "expected": "Ticket INC-1042 should appear",
+  "steps": ["Tap select incident", "Tap submit incident"],
+  "events": [
+    { "kind": "click", "tMs": 620, "route": "/incidents", "action": "select-incident" },
+    { "kind": "click", "tMs": 1820, "route": "/incidents", "action": "submit-incident" },
+    { "kind": "error", "tMs": 1840, "errorType": "TypeError", "location": { "file": "src/incident.ts", "line": 12 } }
+  ]
+}
+```
+
+</details>
+
+Silent and visual bugs (no JavaScript exception thrown) are also supported—the report records `"The browser did not report an exception."` alongside your reviewed steps and notes. See the [purchase request example](examples/silent-action/README.md) or the [manual Android report](bug.md).
+
+## Built for local privacy and safety
+
+- **Opt-in dev only:** activates strictly in `serve` development with `--mode mobile` or `--mode mobile-fixed`. Production builds (`vite build`) contain zero PocketRepro code or routes.
+- **One-time QR pairing:** codes expire in 2 minutes, redeem once, and can be regenerated from the terminal with **P**, then **Enter**. Sessions live in memory for 30 minutes.
+- **Strict allowlist capture:** excludes form values, DOM text, cookies, auth headers, HTTP bodies, query strings, fragments, and secrets.
+- **Safe local storage:** validates payloads strictly (64 KiB cap, origin check, idempotent retries), blocks HTTP access (`404`) to `.pocketrepro/reports/`, and keeps reports out of Git. [Report requirements](https://github.com/Jesus-engineer/PocketRepro/issues/3)
 
 ## Try the demo
 
 The **IT incident reporting** demo at `/incidents` uses a fictional report to illustrate a reproducible bug. In broken mode, the button stays on **Registering...** and Chrome logs a `TypeError` in the console. Fixed mode shows ticket **INC-1042**.
 
-On Windows, run these commands from the repository root with Node.js `^20.19.0 || >=22.12.0` and pnpm 11.
+On Windows, run these commands from the repository root with Node.js `^20.19.0 || >=22.12.0` and pnpm 11:
 
 ```powershell
 pnpm.cmd install --frozen-lockfile
@@ -17,11 +96,11 @@ cd examples/incident-reporting
 pnpm.cmd dev --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-Open `http://127.0.0.1:5173/incidents` in Chrome, select **Corporate email access**, and click **Register incident**. To pair a phone and send a report, follow the mobile steps in the demo guide. [Demo guide](examples/incident-reporting/README.md#run-pocketrepro-mobile-development)
+Open `http://127.0.0.1:5173/incidents` in Chrome, select **Corporate email access**, and click **Register incident**. To pair a phone and send a report, follow the mobile steps in the [demo guide](examples/incident-reporting/README.md#run-pocketrepro-mobile-development).
 
 ## Use the plugin with another Vite app
 
-Use the plugin with Vite 8 and an app served at the root of its origin. The workspace links the package into both examples. To try it outside this repository before publication, build the package and run `pnpm.cmd --filter vite-plugin-pocketrepro pack`. Install the resulting tarball as a development dependency in the other app.
+Use `vite-plugin-pocketrepro` with Vite 8 and an app served at the root of its origin. The workspace links the package into both examples. To try it outside this repository before npm publication, build the package and run `pnpm.cmd --filter vite-plugin-pocketrepro pack`, then install the resulting `.tgz` tarball as a development dependency.
 
 ```ts
 import { defineConfig } from 'vite'
@@ -36,7 +115,7 @@ export default defineConfig({
 })
 ```
 
-`route` is the page that opens after pairing and is included in the list of approved paths. Optional `routeAliases` allow other paths or templates with a named segment such as `:id`. The report stores the matching alias. Mark controls with an approved value such as `data-action-alias="review-request"`.
+`route` is the page that opens after pairing and is included in the approved paths. Optional `routeAliases` allow other paths or templates with a named segment such as `:id` (the report stores the matching alias). Mark interactive controls with an approved alias such as `data-action-alias="review-request"`.
 
 From the app directory, start Vite using a private IP on a trusted local network. For Windows 11 network profile (`Private network`), `ipconfig`, port selection, and Firewall troubleshooting, see the [mobile setup and network guide](examples/incident-reporting/README.md#run-pocketrepro-mobile-development).
 
@@ -45,9 +124,11 @@ $demoIp = Read-Host 'Private IPv4 address of the PC'
 pnpm.cmd exec vite --mode mobile --host $demoIp
 ```
 
-Add `**/.pocketrepro/reports/` to the app's `.gitignore`. Confirmed reports are saved under `.pocketrepro/reports/<id>/` in the Vite project directory. PocketRepro excludes form values, cookies, full URLs, and other data outside the evidence schema. The tester can remove steps and choose whether to include an error message before sending. [Report requirements](https://github.com/Jesus-engineer/PocketRepro/issues/3)
+Add `**/.pocketrepro/reports/` to the app's `.gitignore`. Confirmed reports are saved under `.pocketrepro/reports/<id>/` in the Vite project directory.
 
-## Verify
+## Compatibility and verification
+
+**Tested matrix (v0.1.0):** Windows 11 + Chrome on Android over a private local network, with Vite 8 and Node.js `^20.19.0 || >=22.12.0`.
 
 ```powershell
 pnpm.cmd test
@@ -55,6 +136,10 @@ pnpm.cmd build
 pnpm.cmd test:browser
 ```
 
-Run these commands at the repository root. Browser tests use installed Chrome with a mobile viewport on Windows. They verify pairing, report review and retry, and the report from the framework-free [purchase request example](examples/silent-action/README.md).
+Run these commands at the repository root. Automated checks cover configuration, production build isolation, report validation, disk-failure retry, and three Playwright Chrome scenarios across both examples.
 
-Physical Android runs on a private Windows 11 network verified both incident variants over direct IP, one-time QR pairing and recovery (fresh, used, and expired codes), and local report generation in both examples. [Manual Android report](bug.md) · [QR device verification](https://github.com/Jesus-engineer/PocketRepro/issues/11) · [Mobile reports verification](https://github.com/Jesus-engineer/PocketRepro/pull/15)
+Physical Android runs verified both incident variants over direct IP, one-time QR pairing and recovery (fresh, used, and expired codes), and local report generation in both examples. [Manual Android report](bug.md) · [QR device verification](https://github.com/Jesus-engineer/PocketRepro/issues/11) · [Mobile reports verification](https://github.com/Jesus-engineer/PocketRepro/pull/15) · [v0.1 checklist](https://github.com/Jesus-engineer/PocketRepro/issues/19)
+
+## License
+
+[MIT](LICENSE)
