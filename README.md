@@ -19,6 +19,8 @@ PocketRepro is an opt-in Vite 8 development plugin built for the moments a bug s
 3. **Review before sending.** Tap **Report**, add what happened and what you expected, remove unwanted steps, or pause/discard capture. Error messages are opt-in.
 4. **Save locally.** Tap **Send to PC** to write `bug.md` and `bug.json` atomically under `.pocketrepro/reports/<id>/` with zero impact on production builds.
 
+![PocketRepro end-to-end demo: scan QR, reproduce mobile bug, review draft, and save bug.md on the PC.](docs/assets/pocketrepro-demo.gif)
+
 ## What PocketRepro generates
 
 Every confirmed report saves two files from the same reviewed draft under `.pocketrepro/reports/<id>/`:
