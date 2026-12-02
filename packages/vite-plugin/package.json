@@ -1,7 +1,21 @@
 {
   "name": "vite-plugin-pocketrepro",
   "version": "0.1.0",
-  "description": "Capture and save reproducible web bug reports from a phone on a local Vite development server.",
+  "description": "Report mobile web bugs from a real phone and save reproducible Markdown and JSON reports on your PC.",
+  "license": "MIT",
+  "author": "Jesus David Velasquez Mercado",
+  "homepage": "https://github.com/Jesus-engineer/PocketRepro#readme",
+  "bugs": {
+    "url": "https://github.com/Jesus-engineer/PocketRepro/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jesus-engineer/PocketRepro.git",
+    "directory": "packages/vite-plugin"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "exports": {
     ".": {
@@ -10,12 +24,22 @@
     }
   },
   "files": ["dist"],
-  "keywords": ["vite", "vite-plugin", "mobile", "bug-reporting"],
+  "keywords": [
+    "vite",
+    "vite-plugin",
+    "mobile",
+    "mobile-debugging",
+    "bug-reporting",
+    "qrcode",
+    "qa",
+    "developer-tools"
+  ],
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
   },
   "scripts": {
     "build": "tsc",
+    "prepublishOnly": "tsc",
     "test": "node --test"
   },
   "peerDependencies": {
