@@ -2,6 +2,7 @@
 
 ![PocketRepro turns a bug captured on an Android phone into bug.md and bug.json on the PC.](docs/assets/pocketrepro-banner.jpg)
 
+[![npm](https://img.shields.io/npm/v/vite-plugin-pocketrepro)](https://www.npmjs.com/package/vite-plugin-pocketrepro)
 [![Release](https://img.shields.io/github/v/release/Jesus-engineer/PocketRepro?label=release)](https://github.com/Jesus-engineer/PocketRepro/releases/tag/v0.1.0)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Vite 8](https://img.shields.io/badge/vite-8-646CFF.svg)](https://vite.dev/)
@@ -100,7 +101,15 @@ Open `http://127.0.0.1:5173/incidents` in Chrome, select **Corporate email acces
 
 ## Use the plugin with another Vite app
 
-Use `vite-plugin-pocketrepro` with Vite 8 and an app served at the root of its origin. The workspace links the package into both examples. To try it outside this repository before npm publication, build the package and run `pnpm.cmd --filter vite-plugin-pocketrepro pack`, then install the resulting `.tgz` tarball as a development dependency.
+Use `vite-plugin-pocketrepro` with Vite 8 and an app served at the root of its origin:
+
+```bash
+pnpm add -D vite-plugin-pocketrepro
+```
+
+```bash
+npm install -D vite-plugin-pocketrepro
+```
 
 ```ts
 import { defineConfig } from 'vite'
