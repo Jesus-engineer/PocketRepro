@@ -276,3 +276,50 @@ test('shows QR expiration and generates a silent report from a second Vite app',
   assert.equal(await replay.getByRole('heading', { name: 'Purchase request' }).isVisible(), true)
   assert.equal(await replay.getByText('A request summary').count(), 0)
 })
+
+test('shows the rate limit wait message and saves the same draft on retry', async (t) => {
+  const app = await sample(t, 'incident-reporting', await portForTest())
+  await app.vite.listen()
+  const context = await newContext(t)
+  const page = await context.newPage()
+  await pair(page, app, '/incidents')
+  await page.getByRole('button', { name: 'Corporate email access' }).click()
+  await page.getByRole('button', { name: 'Report', exact: true }).click()
+  await writeNotes(page, 'Rate limited draft', 'The first send was limited.', 'Retry should save the same draft.')
+
+  let firstBody
+  let attempts = 0
+  await page.route('**/__pocketrepro/report', async (route) => {
+    attempts += 1
+    if (attempts === 1) {
+      firstBody = route.request().postData()
+      await route.fulfill({
+        status: 429,
+        contentType: 'application/json; charset=utf-8',
+        headers: { 'Retry-After': '12' },
+        body: JSON.stringify({ message: 'Too many requests. Wait 12 seconds and try again.' }),
+      })
+      return
+    }
+    assert.equal(route.request().postData(), firstBody)
+    await route.continue()
+  })
+
+  await page.getByRole('button', { name: 'Send to PC' }).click()
+  await page.getByRole('status').filter({ hasText: 'Too many requests. Wait 12 seconds and try again.' }).waitFor()
+  const retry = page.getByRole('button', { name: 'Retry', exact: true })
+  assert.equal(await retry.isEnabled(), true)
+  assert.equal(await page.getByLabel('Title').inputValue(), 'Rate limited draft')
+  assert.equal(await page.getByLabel('What happened?').inputValue(), 'The first send was limited.')
+  assert.equal(await page.getByLabel('What did you expect?').inputValue(), 'Retry should save the same draft.')
+  assert.equal(attempts, 1)
+
+  await retry.click()
+  const id = await savedId(page)
+  assert.equal(attempts, 2)
+  assert.deepEqual(await readdir(app.reports), [id])
+  const saved = JSON.parse(await readFile(join(app.reports, id, 'bug.json'), 'utf8'))
+  assert.equal(saved.title, 'Rate limited draft')
+  assert.equal(saved.observed, 'The first send was limited.')
+  assert.equal(saved.expected, 'Retry should save the same draft.')
+})
