@@ -229,6 +229,14 @@ export function openReportPanel(options: CaptureOptions, pairing: Pairing) {
         status.textContent = 'A different report already exists for this session. ' + recovery
         return
       }
+      if (response.status === 429) {
+        if (!expired) {
+          status.textContent = typeof result?.message === 'string' && result.message
+            ? result.message
+            : 'Too many requests. Wait and try again.'
+        }
+        return
+      }
       if (!response.ok) throw new Error('The PC could not save the report.')
       finished = true
       window.clearTimeout(expiration)

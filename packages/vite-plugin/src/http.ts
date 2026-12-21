@@ -5,6 +5,7 @@ import type { Connect, Logger } from 'vite'
 import {
   maxBodyBytes, namespace, pairPath, recovery, type CaptureOptions,
 } from './protocol.js'
+import { createRateLimiter } from './limit.js'
 import { createReportStore, readDraft } from './report.js'
 import { createSessionStore } from './session.js'
 
@@ -93,6 +94,7 @@ export function mobileServer({
   logger: Logger
 }) {
   const sessions = createSessionStore(route)
+  const limiter = createRateLimiter()
   const reportRoot = resolve(root, '.pocketrepro', 'reports')
   const save = createReportStore(reportRoot)
 
@@ -131,6 +133,14 @@ export function mobileServer({
     }
     if (req.method !== 'POST') throw new HttpError(404, 'PocketRepro route not found.')
     if (req.headers.origin !== origin.origin) throw new HttpError(403, 'This request must come from the paired page.')
+
+    const limit = limiter.check(req.socket.remoteAddress)
+    if (!limit.allowed) {
+      req.resume()
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds))
+      json(res, 429, { message: `Too many requests. Wait ${limit.retryAfterSeconds} seconds and try again.` })
+      return
+    }
 
     if (path === `${namespace}/session`) {
       const result = sessions.redeem(readCode(await requestJson(req, 1024)))
