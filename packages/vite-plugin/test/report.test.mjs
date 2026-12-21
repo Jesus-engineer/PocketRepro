@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -89,4 +89,87 @@ test('retries after a disk failure and supports silent bugs', async (t) => {
   assert.equal(status, 201)
   const markdown = await readFile(join(root, reportId, 'bug.md'), 'utf8')
   assert.match(markdown, /The browser did not report an exception/)
+})
+
+test('rejects saving when .pocketrepro is a link and leaves its target empty', async (t) => {
+  const base = await mkdtemp(join(tmpdir(), 'pocketrepro-linked-parent-'))
+  t.after(() => rm(base, { recursive: true, force: true }))
+  const project = join(base, 'project')
+  const target = join(base, 'outside')
+  await mkdir(project)
+  await mkdir(target)
+  const dotDir = join(project, '.pocketrepro')
+  await symlink(target, dotDir, 'junction')
+
+  const save = createReportStore(join(dotDir, 'reports'), () => 0)
+  await assert.rejects(save(draft, 1), (error) => {
+    assert.match(error.message, /link/i)
+    assert.ok(!error.message.includes(base))
+    assert.ok(!error.message.includes(target))
+    return true
+  })
+  assert.deepEqual(await readdir(target), [])
+  assert.equal((await lstat(dotDir)).isSymbolicLink(), true)
+})
+
+test('rejects saving when reports is a link inside a real .pocketrepro directory', async (t) => {
+  const base = await mkdtemp(join(tmpdir(), 'pocketrepro-linked-reports-'))
+  t.after(() => rm(base, { recursive: true, force: true }))
+  const dotDir = join(base, 'project', '.pocketrepro')
+  const target = join(base, 'project', 'inside-target')
+  await mkdir(dotDir, { recursive: true })
+  await mkdir(target, { recursive: true })
+  const root = join(dotDir, 'reports')
+  await symlink(target, root, 'junction')
+
+  const save = createReportStore(root, () => 0)
+  await assert.rejects(save(draft, 1), (error) => {
+    assert.match(error.message, /link/i)
+    assert.ok(!error.message.includes(base))
+    assert.ok(!error.message.includes(target))
+    return true
+  })
+  assert.deepEqual(await readdir(target), [])
+  assert.equal((await lstat(root)).isSymbolicLink(), true)
+})
+
+test('allows retrying the same draft after a linked .pocketrepro directory is removed', async (t) => {
+  const base = await mkdtemp(join(tmpdir(), 'pocketrepro-linked-retry-'))
+  t.after(() => rm(base, { recursive: true, force: true }))
+  const project = join(base, 'project')
+  const target = join(base, 'outside')
+  await mkdir(project)
+  await mkdir(target)
+  const dotDir = join(project, '.pocketrepro')
+  const root = join(dotDir, 'reports')
+  await symlink(target, dotDir, 'junction')
+
+  const save = createReportStore(root, () => 0)
+  await assert.rejects(save(draft, 1), /link/i)
+  assert.deepEqual(await readdir(target), [])
+
+  await rm(dotDir, { recursive: true, force: true })
+  const { status, reportId } = await save(draft, 1)
+  assert.equal(status, 201)
+  assert.equal((await lstat(dotDir)).isSymbolicLink(), false)
+  assert.equal((await lstat(root)).isSymbolicLink(), false)
+  assert.deepEqual((await readdir(join(root, reportId))).sort(), ['bug.json', 'bug.md'])
+  assert.deepEqual(await readdir(target), [])
+})
+
+test('saves reports when the project directory is reached through a link', async (t) => {
+  const base = await mkdtemp(join(tmpdir(), 'pocketrepro-linked-project-'))
+  t.after(() => rm(base, { recursive: true, force: true }))
+  const realProject = join(base, 'real-project')
+  const linkedProject = join(base, 'linked-project')
+  await mkdir(realProject)
+  await symlink(realProject, linkedProject, 'junction')
+
+  const save = createReportStore(join(linkedProject, '.pocketrepro', 'reports'), () => 0)
+  const { status, reportId } = await save(draft, 1)
+  assert.equal(status, 201)
+  assert.deepEqual(
+    (await readdir(join(realProject, '.pocketrepro', 'reports', reportId))).sort(),
+    ['bug.json', 'bug.md'],
+  )
 })
