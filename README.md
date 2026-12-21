@@ -154,6 +154,16 @@ Run these commands at the repository root. Automated checks cover configuration,
 
 Physical Android runs verified both incident variants over direct IP, one-time QR pairing and recovery (fresh, used, and expired codes), and local report generation in both examples. [Manual Android report](bug.md) · [QR device verification](https://github.com/Jesus-engineer/PocketRepro/issues/11) · [Mobile reports verification](https://github.com/Jesus-engineer/PocketRepro/pull/15) · [v0.1 checklist](https://github.com/Jesus-engineer/PocketRepro/issues/19)
 
+## Roadmap
+
+Priorities after v0.1 depend on what the pilot shows.
+
+- **v0.1 (current):** Android, Vite, QR pairing, draft review, and Markdown and
+  JSON reports. The package is published; the pilot with other people is pending.
+- **v0.2 (planned):** iPhone and Safari validation, and an optional image attachment.
+- **v0.3 (planned):** an issue template and an optional `pocketrepro-triage` skill
+  that reads the generated report.
+
 ## License
 
 [MIT](LICENSE)
