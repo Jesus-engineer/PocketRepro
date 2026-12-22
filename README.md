@@ -3,7 +3,7 @@
 ![PocketRepro turns a bug captured on an Android phone into bug.md and bug.json on the PC.](docs/assets/pocketrepro-banner.jpg)
 
 [![npm](https://img.shields.io/npm/v/vite-plugin-pocketrepro)](https://www.npmjs.com/package/vite-plugin-pocketrepro)
-[![Release](https://img.shields.io/github/v/release/Jesus-engineer/PocketRepro?label=release)](https://github.com/Jesus-engineer/PocketRepro/releases/tag/v0.1.0)
+[![Release](https://img.shields.io/github/v/release/Jesus-engineer/PocketRepro?label=release)](https://github.com/Jesus-engineer/PocketRepro/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Vite 8](https://img.shields.io/badge/vite-8-646CFF.svg)](https://vite.dev/)
 [![Node >=20.19](https://img.shields.io/badge/node-%5E20.19%20%7C%7C%20%3E%3D22.12-339933.svg)](https://nodejs.org/)
@@ -88,6 +88,8 @@ Silent and visual bugs (no JavaScript exception thrown) are also supported—the
 - **One-time QR pairing:** codes expire in 2 minutes, redeem once, and can be regenerated from the terminal with **P**, then **Enter**. Sessions live in memory for 30 minutes.
 - **Strict allowlist capture:** excludes form values, DOM text, cookies, auth headers, HTTP bodies, query strings, fragments, and secrets.
 - **Safe local storage:** validates payloads strictly (64 KiB cap, origin check, idempotent retries), blocks HTTP access (`404`) to `.pocketrepro/reports/`, and keeps reports out of Git. [Report requirements](https://github.com/Jesus-engineer/PocketRepro/issues/3)
+- **Request limit:** accepts up to 30 POST requests per minute from each client address across pairing, activation, and reports.
+- **No linked report folders:** refuses to save when `.pocketrepro` or `.pocketrepro/reports` is a symbolic link or Windows junction, and names the folder in the Vite terminal.
 
 ## Quick start
 
@@ -160,13 +162,15 @@ export default defineConfig({
 })
 ```
 
-### If the phone does not connect
+### Troubleshooting
 
 - Check that the PC and phone are on the same trusted private network.
 - On Windows 11, set the network profile to **Private network** (`Get-NetConnectionProfile`).
 - Allow Node.js in Windows Firewall on private networks only.
 - If port `5173` is busy, choose another port explicitly with `--port` (for example, `--port 5180`).
 - If the pairing code was used or has expired, press **P**, then **Enter**, in the Vite terminal for a fresh QR code.
+- If the phone shows `Too many requests`, wait the number of seconds shown. While pairing, scan the QR code again. While sending a report, tap **Retry**; the draft is kept.
+- If the terminal says that `.pocketrepro` or `.pocketrepro/reports` is a symbolic link or junction, remove the link itself, not the folder it points to, then tap **Retry** on the phone.
 
 See the [demo guide](examples/incident-reporting/README.md#run-pocketrepro-mobile-development) for full Windows 11 network and pairing troubleshooting.
 

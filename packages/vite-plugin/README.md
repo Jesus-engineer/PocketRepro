@@ -7,6 +7,8 @@
 - **Opt-in dev only:** activates only in `serve` with `--mode mobile` or `--mode mobile-fixed`. Zero client code or routes in `vite build`.
 - **One-time QR pairing:** 2-minute one-time pairing codes, 30-minute in-memory sessions, and **P** + **Enter** terminal refresh.
 - **Privacy by default:** allowlisted route aliases and action aliases only; excludes form values, DOM text, cookies, auth headers, query strings, fragments, and secrets.
+- **Request limit:** accepts up to 30 POST requests per minute from each client address across pairing, activation, and reports.
+- **No linked report folders:** refuses to save when `.pocketrepro` or `.pocketrepro/reports` is a symbolic link or Windows junction, and names the folder in the Vite terminal.
 - **Silent bugs supported:** captures uncaught JavaScript errors and also reports visual or unresponsive UI bugs with no thrown exception.
 
 ## Quick start
@@ -80,13 +82,15 @@ export default defineConfig({
 })
 ```
 
-### If the phone does not connect
+### Troubleshooting
 
 - Check that the PC and phone are on the same trusted private network.
 - On Windows 11, set the network profile to **Private network** (`Get-NetConnectionProfile`).
 - Allow Node.js in Windows Firewall on private networks only.
 - If port `5173` is busy, choose another port explicitly with `--port` (for example, `--port 5180`).
 - If the pairing code was used or has expired, press **P**, then **Enter**, in the Vite terminal for a fresh QR code.
+- If the phone shows `Too many requests`, wait the number of seconds shown. While pairing, scan the QR code again. While sending a report, tap **Retry**; the draft is kept.
+- If the terminal says that `.pocketrepro` or `.pocketrepro/reports` is a symbolic link or junction, remove the link itself, not the folder it points to, then tap **Retry** on the phone.
 
 See the [demo guide](https://github.com/Jesus-engineer/PocketRepro/blob/main/examples/incident-reporting/README.md#run-pocketrepro-mobile-development) for full Windows 11 network and pairing troubleshooting.
 
