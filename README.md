@@ -191,7 +191,7 @@ Open `http://127.0.0.1:5173/incidents` in Chrome, select **Corporate email acces
 
 ## Compatibility and verification
 
-**Tested matrix (v0.1.0):** Windows 11 + Chrome on Android over a private local network, with Vite 8 and Node.js `^20.19.0 || >=22.12.0`.
+**Tested matrix (v0.1.1):** Windows 11 + Chrome on Android over a private local network, with Vite 8 and Node.js `^20.19.0 || >=22.12.0`.
 
 ```powershell
 pnpm.cmd test
