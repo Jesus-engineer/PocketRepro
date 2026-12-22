@@ -129,8 +129,16 @@ function renderReport(draft: Draft, reportId: string, savedAt: string) {
 }
 
 export type SaveResult = { status: 200 | 201; reportId: string } | { status: 409 }
+export type LinkedDirectory = '.pocketrepro' | '.pocketrepro/reports'
 
-async function rejectLinkedDirectory(path: string): Promise<void> {
+export class LinkedReportDirectoryError extends Error {
+  constructor(readonly directory: LinkedDirectory) {
+    super(`PocketRepro refuses to save reports because ${directory} is a symbolic link or junction.`)
+    this.name = 'LinkedReportDirectoryError'
+  }
+}
+
+async function rejectLinkedDirectory(path: string, directory: LinkedDirectory): Promise<void> {
   try {
     const stats = await lstat(path)
     if (!stats.isSymbolicLink()) return
@@ -138,7 +146,7 @@ async function rejectLinkedDirectory(path: string): Promise<void> {
     if (object(error) && error.code === 'ENOENT') return
     throw error
   }
-  throw new Error('PocketRepro refuses to save reports through a symbolic link or junction.')
+  throw new LinkedReportDirectoryError(directory)
 }
 
 export function createReportStore(root: string, now = Date.now, write = writeFile) {
@@ -147,8 +155,8 @@ export function createReportStore(root: string, now = Date.now, write = writeFil
   const saves = new Map<string, { fingerprint: string; expiresAt: number; promise: Promise<string> }>()
 
   async function writeReport(draft: Draft): Promise<string> {
-    await rejectLinkedDirectory(reportParent)
-    await rejectLinkedDirectory(reportRoot)
+    await rejectLinkedDirectory(reportParent, '.pocketrepro')
+    await rejectLinkedDirectory(reportRoot, '.pocketrepro/reports')
     const id = randomUUID()
     const report = renderReport(draft, id, new Date(now()).toISOString())
     await mkdir(reportRoot, { recursive: true })
