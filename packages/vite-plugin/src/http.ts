@@ -6,7 +6,7 @@ import {
   maxBodyBytes, namespace, pairPath, recovery, type CaptureOptions,
 } from './protocol.js'
 import { createRateLimiter } from './limit.js'
-import { createReportStore, readDraft } from './report.js'
+import { createReportStore, LinkedReportDirectoryError, readDraft } from './report.js'
 import { createSessionStore } from './session.js'
 
 const pairPage = `<!doctype html>
@@ -111,7 +111,13 @@ export function mobileServer({
         json(res, error.status, { message: error.message })
         return
       }
-      logger.error('PocketRepro could not complete the request.')
+      if (error instanceof LinkedReportDirectoryError) {
+        logger.error(
+          `PocketRepro did not save the report: ${error.directory} is a symbolic link or junction. Remove the link, then tap Retry on the phone.`,
+        )
+      } else {
+        logger.error('PocketRepro could not complete the request.')
+      }
       json(res, 500, { message: 'The PC could not complete the request. Check the Vite terminal and try again.' })
     })
   }
