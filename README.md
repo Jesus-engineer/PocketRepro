@@ -3,7 +3,7 @@
 ![PocketRepro turns a bug captured on an Android phone into bug.md and bug.json on the PC.](docs/assets/pocketrepro-banner.jpg)
 
 [![npm](https://img.shields.io/npm/v/vite-plugin-pocketrepro)](https://www.npmjs.com/package/vite-plugin-pocketrepro)
-[![Release](https://img.shields.io/github/v/release/Jesus-engineer/PocketRepro?label=release)](https://github.com/Jesus-engineer/PocketRepro/releases/tag/v0.1.0)
+[![Release](https://img.shields.io/github/v/release/Jesus-engineer/PocketRepro?label=release)](https://github.com/Jesus-engineer/PocketRepro/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Vite 8](https://img.shields.io/badge/vite-8-646CFF.svg)](https://vite.dev/)
 [![Node >=20.19](https://img.shields.io/badge/node-%5E20.19%20%7C%7C%20%3E%3D22.12-339933.svg)](https://nodejs.org/)
@@ -88,6 +88,91 @@ Silent and visual bugs (no JavaScript exception thrown) are also supported—the
 - **One-time QR pairing:** codes expire in 2 minutes, redeem once, and can be regenerated from the terminal with **P**, then **Enter**. Sessions live in memory for 30 minutes.
 - **Strict allowlist capture:** excludes form values, DOM text, cookies, auth headers, HTTP bodies, query strings, fragments, and secrets.
 - **Safe local storage:** validates payloads strictly (64 KiB cap, origin check, idempotent retries), blocks HTTP access (`404`) to `.pocketrepro/reports/`, and keeps reports out of Git. [Report requirements](https://github.com/Jesus-engineer/PocketRepro/issues/3)
+- **Request limit:** accepts up to 30 POST requests per minute from each client address across pairing, activation, and reports.
+- **No linked report folders:** refuses to save when `.pocketrepro` or `.pocketrepro/reports` is a symbolic link or Windows junction, and names the folder in the Vite terminal.
+
+## Quick start
+
+1. **Requirements:** Vite 8, Node.js `^20.19.0 || >=22.12.0`, an app served at the root of its origin, and PC and phone on the same trusted private network (tested on Windows 11 + Chrome on Android).
+
+2. **Install** with npm or pnpm:
+
+   ```bash
+   npm install -D vite-plugin-pocketrepro
+   ```
+
+   ```bash
+   pnpm add -D vite-plugin-pocketrepro
+   ```
+
+3. **Configure Vite.** Add `pocketRepro({ route: '/' })` to the existing `plugins` array in `vite.config.ts` (or `vite.config.js`). `route` is the page that opens after pairing and is included in the approved paths.
+
+   ```ts
+   import { defineConfig } from 'vite'
+   import { pocketRepro } from 'vite-plugin-pocketrepro'
+
+   export default defineConfig({
+     plugins: [
+       // your existing plugins
+       pocketRepro({ route: '/' }),
+     ],
+   })
+   ```
+
+4. **Ignore saved reports in Git.** Add `**/.pocketrepro/reports/` to `.gitignore`. Confirmed reports are saved under `.pocketrepro/reports/<id>/` in the Vite project directory.
+
+5. **Start mobile mode** from the app directory.
+
+   > Use mobile mode only on a network you trust, because `--host` exposes the Vite dev server, including the app's source files, to other devices on the local network. Stop Vite when finished.
+
+   Find the PC's private IPv4 address (`10.0.0.0/8`, `172.16.0.0/12`, or `192.168.0.0/16`) with `ipconfig`. In PowerShell, enter it and check that `$pcIp` is not empty before continuing. If it is empty, PocketRepro does not start and shows `PocketRepro mobile mode requires a private IPv4 address`.
+
+   ```powershell
+   $pcIp = Read-Host 'Private IPv4 address of the PC'
+   ```
+
+   Start Vite with npm or pnpm:
+
+   ```powershell
+   npx.cmd vite --mode mobile --host $pcIp
+   ```
+
+   ```powershell
+   pnpm.cmd exec vite --mode mobile --host $pcIp
+   ```
+
+6. **Scan and send a report.** Scan the QR within two minutes, reproduce the bug, tap **Report**, review the draft, and tap **Send to PC**. When saved, the phone shows `Report saved. ID:` and the terminal prints the report folder.
+
+### Optional configuration
+
+Add `routeAliases` to approve other paths or templates with a named segment such as `:id` (the report stores the matching alias), and `actionAliases` to record named actions on interactive controls marked with an approved alias such as `data-action-alias="review-request"`:
+
+```ts
+import { defineConfig } from 'vite'
+import { pocketRepro } from 'vite-plugin-pocketrepro'
+
+export default defineConfig({
+  plugins: [
+    pocketRepro({
+      route: '/requests',
+      routeAliases: ['/requests/:id'],
+      actionAliases: ['review-request'],
+    }),
+  ],
+})
+```
+
+### Troubleshooting
+
+- Check that the PC and phone are on the same trusted private network.
+- On Windows 11, set the network profile to **Private network** (`Get-NetConnectionProfile`).
+- Allow Node.js in Windows Firewall on private networks only.
+- If port `5173` is busy, choose another port explicitly with `--port` (for example, `--port 5180`).
+- If the pairing code was used or has expired, press **P**, then **Enter**, in the Vite terminal for a fresh QR code.
+- If the phone shows `Too many requests`, wait the number of seconds shown. While pairing, scan the QR code again. While sending a report, tap **Retry**; the draft is kept.
+- If the terminal says that `.pocketrepro` or `.pocketrepro/reports` is a symbolic link or junction, remove the link itself, not the folder it points to, then tap **Retry** on the phone.
+
+See the [demo guide](examples/incident-reporting/README.md#run-pocketrepro-mobile-development) for full Windows 11 network and pairing troubleshooting.
 
 ## Try the demo
 
@@ -104,45 +189,14 @@ pnpm.cmd dev --host 127.0.0.1 --port 5173 --strictPort
 
 Open `http://127.0.0.1:5173/incidents` in Chrome, select **Corporate email access**, and click **Register incident**. To pair a phone and send a report, follow the mobile steps in the [demo guide](examples/incident-reporting/README.md#run-pocketrepro-mobile-development).
 
-## Use the plugin with another Vite app
-
-Use `vite-plugin-pocketrepro` with Vite 8 and an app served at the root of its origin:
-
-```bash
-pnpm add -D vite-plugin-pocketrepro
-```
-
-```bash
-npm install -D vite-plugin-pocketrepro
-```
-
-```ts
-import { defineConfig } from 'vite'
-import { pocketRepro } from 'vite-plugin-pocketrepro'
-
-export default defineConfig({
-  plugins: [pocketRepro({
-    route: '/requests',
-    routeAliases: ['/requests/:id'],
-    actionAliases: ['review-request'],
-  })],
-})
-```
-
-`route` is the page that opens after pairing and is included in the approved paths. Optional `routeAliases` allow other paths or templates with a named segment such as `:id` (the report stores the matching alias). Mark interactive controls with an approved alias such as `data-action-alias="review-request"`.
-
-From the app directory, start Vite using a private IP on a trusted local network. For Windows 11 network profile (`Private network`), `ipconfig`, port selection, and Firewall troubleshooting, see the [mobile setup and network guide](examples/incident-reporting/README.md#run-pocketrepro-mobile-development).
-
-```powershell
-$demoIp = Read-Host 'Private IPv4 address of the PC'
-pnpm.cmd exec vite --mode mobile --host $demoIp
-```
-
-Add `**/.pocketrepro/reports/` to the app's `.gitignore`. Confirmed reports are saved under `.pocketrepro/reports/<id>/` in the Vite project directory.
-
 ## Compatibility and verification
 
-**Tested matrix (v0.1.0):** Windows 11 + Chrome on Android over a private local network, with Vite 8 and Node.js `^20.19.0 || >=22.12.0`.
+**Requirements:** Vite 8 and Node.js `^20.19.0 || >=22.12.0`.
+
+**Tested with v0.1.1:**
+
+- **Physical phone:** Chrome 159 on Android and Windows 11 over a private local network, with Node.js 24.15.0 and Vite 8.4.5.
+- **Automated checks (CI):** Chrome 159 on Linux, with Node.js 26.15.0 and Vite 8.3.8.
 
 ```powershell
 pnpm.cmd test
@@ -150,7 +204,7 @@ pnpm.cmd build
 pnpm.cmd test:browser
 ```
 
-Run these commands at the repository root. Automated checks cover configuration, production build isolation, report validation, disk-failure retry, and three Playwright Chrome scenarios across both examples.
+Run these commands at the repository root. Automated checks cover configuration, production build isolation, report validation, disk-failure retry, and four Playwright Chrome scenarios across both examples.
 
 Physical Android runs verified both incident variants over direct IP, one-time QR pairing and recovery (fresh, used, and expired codes), and local report generation in both examples. [Manual Android report](bug.md) · [QR device verification](https://github.com/Jesus-engineer/PocketRepro/issues/11) · [Mobile reports verification](https://github.com/Jesus-engineer/PocketRepro/pull/15) · [v0.1 checklist](https://github.com/Jesus-engineer/PocketRepro/issues/19)
 

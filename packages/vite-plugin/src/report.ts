@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { lstat, mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
+import { dirname, join, resolve } from 'node:path'
 import {
   browsers, controlTypes, describeClick, errorTypes, evidenceWindowMs, isLocalFile,
   maxClicks, maxDescription, maxErrorMessage, maxErrors, maxTitle, sanitizeErrorMessage, sessionLifetimeMs,
@@ -129,19 +129,42 @@ function renderReport(draft: Draft, reportId: string, savedAt: string) {
 }
 
 export type SaveResult = { status: 200 | 201; reportId: string } | { status: 409 }
+export type LinkedDirectory = '.pocketrepro' | '.pocketrepro/reports'
+
+export class LinkedReportDirectoryError extends Error {
+  constructor(readonly directory: LinkedDirectory) {
+    super(`PocketRepro refuses to save reports because ${directory} is a symbolic link or junction.`)
+    this.name = 'LinkedReportDirectoryError'
+  }
+}
+
+async function rejectLinkedDirectory(path: string, directory: LinkedDirectory): Promise<void> {
+  try {
+    const stats = await lstat(path)
+    if (!stats.isSymbolicLink()) return
+  } catch (error) {
+    if (object(error) && error.code === 'ENOENT') return
+    throw error
+  }
+  throw new LinkedReportDirectoryError(directory)
+}
 
 export function createReportStore(root: string, now = Date.now, write = writeFile) {
+  const reportRoot = resolve(root)
+  const reportParent = dirname(reportRoot)
   const saves = new Map<string, { fingerprint: string; expiresAt: number; promise: Promise<string> }>()
 
   async function writeReport(draft: Draft): Promise<string> {
+    await rejectLinkedDirectory(reportParent, '.pocketrepro')
+    await rejectLinkedDirectory(reportRoot, '.pocketrepro/reports')
     const id = randomUUID()
     const report = renderReport(draft, id, new Date(now()).toISOString())
-    await mkdir(root, { recursive: true })
-    const staging = await mkdtemp(join(root, '.pending-'))
+    await mkdir(reportRoot, { recursive: true })
+    const staging = await mkdtemp(join(reportRoot, '.pending-'))
     try {
       await write(join(staging, 'bug.md'), report.markdown, 'utf8')
       await write(join(staging, 'bug.json'), JSON.stringify(report.json, null, 2) + '\n', 'utf8')
-      await rename(staging, join(root, id))
+      await rename(staging, join(reportRoot, id))
       return id
     } catch (error) {
       await rm(staging, { recursive: true, force: true }).catch(() => {})

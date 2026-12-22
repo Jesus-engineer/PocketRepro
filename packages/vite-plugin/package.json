@@ -1,6 +1,6 @@
 {
   "name": "vite-plugin-pocketrepro",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Report mobile web bugs from a real phone and save reproducible Markdown and JSON reports on your PC.",
   "license": "MIT",
   "author": "Jesus David Velasquez Mercado",
